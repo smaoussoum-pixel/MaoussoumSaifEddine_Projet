@@ -58,4 +58,10 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
+// Initialisation de la base de données (migrations + SeedData idempotent, ignoré en design-time EF)
+if (!EF.IsDesignTime)
+{
+    await SeedData.InitializeAsync(app.Services);
+}
+
 app.Run();

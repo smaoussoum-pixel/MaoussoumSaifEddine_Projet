@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MaoussoumSaifEddine_MVC</RootNamespace>
+    <AssemblyName>MaoussoumSaifEddine_MVC</AssemblyName>
+    <UserSecretsId>maoussoum-saifeddine-mvc-barbershop</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Entity Framework Core (SQL Server + Migrations) -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.34" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.34">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <!-- ASP.NET Core Identity (stockage EF Core) -->
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.34" />
+
+    <!-- Génération de QR Codes côté serveur -->
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dossiers d'architecture (conservés même vides) -->
+    <Folder Include="Entity\" />
+    <Folder Include="Data\" />
+    <Folder Include="Services\" />
+    <Folder Include="ViewModels\" />
+    <Folder Include="Migrations\" />
+    <Folder Include="wwwroot\uploads\" />
+    <Folder Include="wwwroot\qrcodes\" />
+  </ItemGroup>
+
+</Project>

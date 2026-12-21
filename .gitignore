@@ -1,0 +1,96 @@
+## ============================================================
+## .gitignore - MaoussoumSaifEddine_Solution (ASP.NET Core MVC)
+## ============================================================
+
+# --- Build results ---
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+*.publish.xml
+PublishScripts/
+
+# --- Visual Studio / Rider / VS Code ---
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.rsuser
+*.DotSettings.user
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# --- NuGet ---
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+
+# --- Test results / coverage ---
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+
+# --- Fichiers temporaires & caches ---
+*.tmp
+*.temp
+*.cache
+*.log
+*.pdb
+*.swp
+~$*
+*~
+ScaffoldingReadMe.txt
+
+# --- Secrets & configurations locales ---
+appsettings.*.local.json
+secrets.json
+*.pfx
+.env
+
+# --- Base de données locale (fichiers) ---
+*.mdf
+*.ldf
+*.ndf
+
+# --- Fichiers uploadés temporaires & générés à l'exécution ---
+**/wwwroot/uploads/*
+!**/wwwroot/uploads/.gitkeep
+**/wwwroot/qrcodes/*
+!**/wwwroot/qrcodes/.gitkeep
+**/wwwroot/temp/*
+!**/wwwroot/temp/.gitkeep
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/

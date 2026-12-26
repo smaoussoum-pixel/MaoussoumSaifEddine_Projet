@@ -1,5 +1,8 @@
 using MaoussoumSaifEddine_MVC.Data;
 using MaoussoumSaifEddine_MVC.Entity;
+using MaoussoumSaifEddine_MVC.Models;
+using MaoussoumSaifEddine_MVC.Services;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +37,30 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
     options.ExpireTimeSpan = TimeSpan.FromHours(12);
 });
+
+// Options fortement typées (appsettings.json)
+builder.Services.Configure<SalonOptions>(builder.Configuration.GetSection(SalonOptions.SectionName));
+builder.Services.Configure<LoyaltyOptions>(builder.Configuration.GetSection(LoyaltyOptions.SectionName));
+builder.Services.Configure<RetentionOptions>(builder.Configuration.GetSection(RetentionOptions.SectionName));
+builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
+builder.Services.Configure<AzureOpenAIOptions>(builder.Configuration.GetSection(AzureOpenAIOptions.SectionName));
+
+// Limite des formulaires multipart (portrait max 5 Mo + marge pour les champs)
+builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 6 * 1024 * 1024);
+
+// Services métier (logique applicative)
+builder.Services.AddScoped<ILoyaltyService, LoyaltyService>();
+builder.Services.AddScoped<IReferralService, ReferralService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IRetentionService, RetentionService>();
+builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
+builder.Services.AddHttpClient<IHairstyleAiService, HairstyleAiService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(45);
+});
+
+// Relance automatique des clients inactifs (>= 14 jours)
+builder.Services.AddHostedService<RetentionBackgroundService>();
 
 builder.Services.AddControllersWithViews();
 

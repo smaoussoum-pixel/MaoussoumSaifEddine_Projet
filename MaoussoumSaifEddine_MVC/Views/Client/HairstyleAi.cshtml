@@ -1,0 +1,145 @@
+@model HairstyleAiViewModel
+@{
+    ViewData["Title"] = "Essayage Coupe IA";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h4 class="mb-0 text-warning">Essayage &amp; Conseils Coupe IA</h4>
+                <small class="text-light opacity-75">Importez votre portrait pour obtenir des suggestions adaptées</small>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="HairstyleAi" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Portrait" class="form-label fw-bold"></label>
+                        <input asp-for="Portrait" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <div class="form-text">Validation stricte : JPG, JPEG, PNG ou WEBP, maximum 5 Mo.</div>
+                        <span asp-validation-for="Portrait" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="FaceShape" class="form-label fw-bold"></label>
+                        <select asp-for="FaceShape" class="form-select">
+                            @foreach (var shape in Model.AvailableFaceShapes)
+                            {
+                                <option value="@shape">@(shape == "Auto" ? "Détection automatique" : shape)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="RequestedStyle" class="form-label fw-bold"></label>
+                        <input asp-for="RequestedStyle" class="form-control" placeholder="Ex. Taper fade léger, style classique, barbe courte..." />
+                        <span asp-validation-for="RequestedStyle" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning fw-semibold text-dark w-100 py-2">
+                        Générer mes propositions de coupes
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        @if (Model.LatestGeneration != null)
+        {
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0 fw-bold">Dernière analyse</h5>
+                        <small class="text-muted">
+                            Visage : <strong>@Model.LatestGeneration.FaceShape</strong>
+                            • Moteur : <span class="badge bg-secondary">@Model.LatestGeneration.ProviderUsed</span>
+                        </small>
+                    </div>
+                    <small class="text-muted">@Model.LatestGeneration.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3 align-items-center">
+                        <div class="col-sm-4 text-center">
+                            <img src="@Model.LatestGeneration.SourceImagePath" alt="Portrait client" class="img-fluid portrait-preview shadow-sm" />
+                        </div>
+                        <div class="col-sm-8">
+                            @if (!string.IsNullOrWhiteSpace(Model.LatestGeneration.RequestedStyle))
+                            {
+                                <p class="small mb-2"><strong>Style demandé :</strong> @Model.LatestGeneration.RequestedStyle</p>
+                            }
+                            <p class="small text-muted mb-2">Montrez la proposition choisie à votre barbier lors de votre rendez-vous.</p>
+                            <a asp-action="Book" class="btn btn-dark btn-sm">Réserver cette coupe</a>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        @foreach (var suggestion in Model.LatestGeneration.Suggestions)
+                        {
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 h-100 bg-light">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <h6 class="fw-bold mb-0">@suggestion.Name</h6>
+                                        <span class="badge bg-dark">@suggestion.MaintenanceLevel</span>
+                                    </div>
+                                    <p class="small mb-2">@suggestion.Description</p>
+                                    <p class="small text-muted mb-2"><strong>Pourquoi :</strong> @suggestion.WhyItFits</p>
+                                    @if (!string.IsNullOrWhiteSpace(suggestion.RecommendedService))
+                                    {
+                                        <span class="badge bg-warning text-dark">Prestation : @suggestion.RecommendedService</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body p-4 text-center text-muted">
+                    Importez un portrait à gauche pour générer votre première analyse de coupes personnalisées.
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Historique de mes analyses (@Model.History.Count)</h5>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.History.Count == 0)
+                {
+                    <p class="p-4 text-muted mb-0">Aucune analyse enregistrée.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var item in Model.History)
+                        {
+                            <div class="list-group-item d-flex align-items-center gap-3 py-3">
+                                <img src="@item.SourceImagePath" alt="Portrait" style="width:56px;height:56px;object-fit:cover;border-radius:8px;" />
+                                <div class="flex-grow-1">
+                                    <div class="fw-semibold">
+                                        Visage @item.FaceShape
+                                        <span class="badge bg-light text-dark border ms-1">@item.ProviderUsed</span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        @string.Join(" • ", item.Suggestions.Select(s => s.Name))
+                                    </div>
+                                </div>
+                                <small class="text-muted text-nowrap">@item.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</small>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,104 @@
+@model AdminRetentionViewModel
+@{
+    ViewData["Title"] = "Relances Automatiques J+14";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-0">Relances Clients Inactifs (J+@Model.InactivityDays)</h2>
+        <small class="text-muted">
+            Tâche automatique active en arrière-plan (inactivité &ge; @Model.InactivityDays jours, cooldown @Model.CooldownDays jours, opt-in marketing).
+        </small>
+    </div>
+
+    <form asp-action="RunRetention" method="post">
+        <button type="submit" class="btn btn-warning fw-bold text-dark shadow-sm">
+            ⚡ Déclencher la relance J+@Model.InactivityDays maintenant
+        </button>
+    </form>
+</div>
+
+<!-- Clients actuellement éligibles -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-warning">Clients actuellement éligibles à une relance</h5>
+        <span class="badge bg-warning text-dark">@Model.EligibleClients.Count client(s)</span>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.EligibleClients.Count == 0)
+        {
+            <p class="p-4 text-muted mb-0">Aucun client éligible pour le moment (tous les clients inactifs ont déjà été relancés dans les @Model.CooldownDays derniers jours ou ont un RDV à venir).</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Client</th>
+                            <th>Email</th>
+                            <th>Dernière visite</th>
+                            <th class="text-end">Inactivité</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var client in Model.EligibleClients)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@client.FullName</td>
+                                <td>@client.Email</td>
+                                <td>@(client.LastVisitAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "Jamais venu")</td>
+                                <td class="text-end"><span class="badge bg-danger">@client.DaysInactive jours</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Historique des logs -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">Historique des notifications enregistrées (RetentionLogs)</h5>
+        <span class="badge bg-secondary">@Model.Logs.Count entrée(s)</span>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Logs.Count == 0)
+        {
+            <p class="p-4 text-muted mb-0">Aucune relance enregistrée pour l'instant. Cliquez sur le bouton ci-dessus pour déclencher un passage manuel.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date d'envoi</th>
+                            <th>Client</th>
+                            <th>Canal</th>
+                            <th>Inactivité</th>
+                            <th>Message personnalisé</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model.Logs)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@log.SentAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <div class="fw-semibold">@log.ClientName</div>
+                                    <div class="text-muted">@log.ClientEmail</div>
+                                </td>
+                                <td><span class="badge bg-dark">@log.Channel</span></td>
+                                <td><span class="badge bg-warning text-dark">J+@log.DaysInactive</span></td>
+                                <td>@log.Message</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

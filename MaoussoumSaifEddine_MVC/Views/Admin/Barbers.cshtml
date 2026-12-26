@@ -1,0 +1,59 @@
+@model AdminBarbersListViewModel
+@{
+    ViewData["Title"] = "Gestion des Barbiers";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Gestion des Barbiers</h2>
+        <small class="text-muted">Comptes et spécialités de l'équipe</small>
+    </div>
+    <a asp-action="CreateBarber" class="btn btn-dark">+ Ajouter un barbier</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Barbier</th>
+                        <th>Spécialité</th>
+                        <th>Contact</th>
+                        <th>RDV totaux</th>
+                        <th>Statut</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var barber in Model.Barbers)
+                    {
+                        <tr>
+                            <td class="fw-bold">@barber.FullName</td>
+                            <td>@barber.Specialty</td>
+                            <td class="small">
+                                <div>@barber.Email</div>
+                                <div class="text-muted">@barber.PhoneNumber</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">@barber.TotalAppointments</span></td>
+                            <td>
+                                <span class="badge @(barber.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(barber.IsActive ? "Actif" : "Inactif")
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="EditBarber" asp-route-id="@barber.Id" class="btn btn-outline-dark btn-sm">Modifier</a>
+                                <form asp-action="ToggleBarberStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@barber.Id" />
+                                    <button type="submit" class="btn btn-outline-warning text-dark btn-sm">
+                                        @(barber.IsActive ? "Désactiver" : "Activer")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

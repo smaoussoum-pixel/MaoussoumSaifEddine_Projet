@@ -1,0 +1,130 @@
+@model BookAppointmentViewModel
+@{
+    ViewData["Title"] = "Prendre Rendez-vous";
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h4 class="mb-0 text-warning">Réserver un créneau</h4>
+                <small class="text-light opacity-75">Protection anti-conflit active : impossible de réserver un créneau déjà pris.</small>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Book" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label asp-for="BarberId" class="form-label fw-bold"></label>
+                            <select asp-for="BarberId" class="form-select">
+                                @foreach (var barber in Model.Barbers)
+                                {
+                                    <option value="@barber.Id">@barber.FullName (@barber.Specialty)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="BarberId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Date" class="form-label fw-bold"></label>
+                            <input asp-for="Date" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="Date" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Time" class="form-label fw-bold"></label>
+                            <input asp-for="Time" type="time" class="form-control" min="@($"{Model.OpeningHour:00}:00")" max="@($"{Model.ClosingHour:00}:00")" step="900" />
+                            <span asp-validation-for="Time" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Prestations souhaitées *</label>
+                        <div class="row g-2">
+                            @foreach (var service in Model.Services)
+                            {
+                                var isChecked = Model.SelectedServiceIds.Contains(service.Id);
+                                <div class="col-md-6">
+                                    <label class="card p-3 h-100 border @(isChecked ? "border-warning bg-light" : "")" style="cursor:pointer;">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="SelectedServiceIds" value="@service.Id" checked="@isChecked" />
+                                            <span class="form-check-label fw-semibold">@service.Name</span>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(service.Description))
+                                        {
+                                            <div class="small text-muted mt-1">@service.Description</div>
+                                        }
+                                        <div class="mt-2 d-flex justify-content-between small fw-bold">
+                                            <span>@service.DurationMinutes min</span>
+                                            <span>@service.Price.ToString("0.00") MAD</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="SelectedServiceIds" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label fw-bold"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Ex. Dégradé bas, garder de la longueur sur le dessus..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark px-4 fw-semibold">Confirmer la réservation</button>
+                        <a asp-action="Dashboard" class="btn btn-outline-secondary">Retour</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aperçu des disponibilités (100% Razor GET, sans framework JS) -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Vérifier les disponibilités</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Book" method="get" class="mb-3">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Barbier</label>
+                        <select name="barberId" class="form-select form-select-sm">
+                            @foreach (var barber in Model.Barbers)
+                            {
+                                <option value="@barber.Id" selected="@(barber.Id == Model.BarberId)">@barber.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Date</label>
+                        <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <button type="submit" class="btn btn-outline-dark btn-sm w-100">Afficher les créneaux libres</button>
+                </form>
+
+                <hr />
+                <div class="small fw-semibold mb-2">
+                    Créneaux libres le @Model.Date.ToString("dd/MM/yyyy") (base 30 min) :
+                </div>
+                @if (Model.SuggestedSlots.Count == 0)
+                {
+                    <p class="small text-muted mb-0">Aucun créneau libre disponible pour cette date.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var slot in Model.SuggestedSlots.Take(24))
+                        {
+                            <span class="badge bg-light text-dark border">@slot.ToString("HH:mm")</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

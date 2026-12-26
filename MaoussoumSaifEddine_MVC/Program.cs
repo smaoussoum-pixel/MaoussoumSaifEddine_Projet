@@ -53,6 +53,7 @@ builder.Services.AddScoped<ILoyaltyService, LoyaltyService>();
 builder.Services.AddScoped<IReferralService, ReferralService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IRetentionService, RetentionService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
 builder.Services.AddHttpClient<IHairstyleAiService, HairstyleAiService>(client =>
 {

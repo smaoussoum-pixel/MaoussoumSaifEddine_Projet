@@ -1,0 +1,92 @@
+@model ClientAppointmentsViewModel
+@{
+    ViewData["Title"] = "Mes Rendez-vous";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0">Historique de mes Rendez-vous</h2>
+        <small class="text-muted">Consultez vos réservations passées et à venir</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Book" class="btn btn-dark">Nouveau RDV</a>
+        <a asp-controller="Salon" asp-action="WalkIn" class="btn btn-warning text-dark fw-semibold">Walk-In QR</a>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        @if (Model.Appointments.Count == 0)
+        {
+            <div class="p-4 text-center text-muted">
+                <p class="mb-3">Vous n'avez encore aucun rendez-vous enregistré.</p>
+                <a asp-action="Book" class="btn btn-dark btn-sm">Prendre mon premier rendez-vous</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date &amp; Horaire</th>
+                            <th>Barbier</th>
+                            <th>Prestations</th>
+                            <th>Type</th>
+                            <th>Statut</th>
+                            <th class="text-end">Total</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var appt in Model.Appointments)
+                        {
+                            var statusBadge = appt.Status switch
+                            {
+                                AppointmentStatus.Termine => "bg-success",
+                                AppointmentStatus.EnCours => "bg-info text-dark",
+                                AppointmentStatus.Annule => "bg-danger",
+                                _ => "bg-warning text-dark"
+                            };
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@appt.StartAt.ToString("dd/MM/yyyy")</div>
+                                    <div class="small text-muted">@appt.StartAt.ToString("HH:mm") – @appt.EndAt.ToString("HH:mm")</div>
+                                </td>
+                                <td>@appt.BarberName</td>
+                                <td>
+                                    <div>@string.Join(", ", appt.ServiceNames)</div>
+                                    @if (!string.IsNullOrWhiteSpace(appt.Notes))
+                                    {
+                                        <div class="small text-muted">@appt.Notes</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @(appt.Type == AppointmentType.WalkInQR ? "bg-dark text-warning" : "bg-light text-dark border")">
+                                        @(appt.Type == AppointmentType.WalkInQR ? "QR Salon" : "Planifié")
+                                    </span>
+                                </td>
+                                <td><span class="badge @statusBadge">@appt.Status</span></td>
+                                <td class="text-end fw-semibold">@appt.TotalPrice.ToString("0.00") MAD</td>
+                                <td class="text-end">
+                                    @if (appt.CanClientCancel)
+                                    {
+                                        <form asp-action="CancelAppointment" method="post" class="d-inline"
+                                              onsubmit="return confirm('Confirmer l\'annulation de ce rendez-vous ?');">
+                                            <input type="hidden" name="id" value="@appt.Id" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Annuler</button>
+                                        </form>
+                                    }
+                                    else if (appt.Status == AppointmentStatus.Termine)
+                                    {
+                                        <span class="small text-success fw-semibold">Validé ✓</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -9,25 +9,69 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MaoussoumSaifEddine_MVC.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body class="bg-light">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary shadow-sm mb-4">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
-                    Maoussoum Barber Shop
+                <a class="navbar-brand fw-bold text-warning" asp-controller="Home" asp-action="Index">
+                    ✂ Maoussoum Barber Shop
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav"
                         aria-expanded="false" aria-label="Afficher la navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <div class="collapse navbar-collapse justify-content-between" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Accueil</a>
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Accueil</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Salon" asp-action="Qr">QR Code Salon</a>
+                        </li>
+
+                        @if (User.IsInRole(AppRoles.Client))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Client" asp-action="Dashboard">Mon Espace</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Client" asp-action="Book">Réserver</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Client" asp-action="Appointments">Mes RDV</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-warning" asp-controller="Client" asp-action="HairstyleAi">Essayage IA</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole(AppRoles.Barber) || User.IsInRole(AppRoles.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Barber" asp-action="Schedule">Planning Barbier</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole(AppRoles.Admin))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Administration
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-dark">
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Dashboard">Tableau de bord KPI</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Services">Prestations (CRUD)</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Barbers">Barbiers</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Referrals">Parrainages</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Retention">Relances J+14</a></li>
+                                </ul>
+                            </li>
+                        }
                     </ul>
 
-                    <ul class="navbar-nav align-items-center gap-2">
+                    <ul class="navbar-nav align-items-lg-center gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
@@ -59,7 +103,7 @@
                                 <a class="nav-link" asp-controller="Account" asp-action="Login">Connexion</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-warning btn-sm fw-semibold" asp-controller="Account" asp-action="Register">Inscription</a>
+                                <a class="btn btn-warning btn-sm fw-semibold text-dark" asp-controller="Account" asp-action="Register">Inscription</a>
                             </li>
                         }
                     </ul>
@@ -67,32 +111,35 @@
             </div>
         </nav>
     </header>
-    <div class="container">
+
+    <div class="container pb-5">
         @if (TempData["SuccessMessage"] != null)
         {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
                 @TempData["SuccessMessage"]
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
             </div>
         }
         @if (TempData["ErrorMessage"] != null)
         {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
                 @TempData["ErrorMessage"]
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
             </div>
         }
 
-        <main role="main" class="pb-3">
+        <main role="main">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted mt-4">
-        <div class="container py-2 small">
-            &copy; 2026 - Maoussoum Barber Shop (ASP.NET Core MVC)
+    <footer class="border-top bg-white text-muted py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center small">
+            <span>&copy; 2026 - Maoussoum Barber Shop — Plateforme de Réservation &amp; Fidélité Intelligente</span>
+            <a class="text-decoration-none text-muted" asp-controller="Salon" asp-action="Qr">QR Code en salon</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

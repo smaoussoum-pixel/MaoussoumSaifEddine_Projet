@@ -1,0 +1,74 @@
+@model WalkInBookingViewModel
+@{
+    ViewData["Title"] = "Réservation rapide en salon (Walk-In QR)";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h4 class="mb-0 text-warning">Réservation Express en Salon (QR Code)</h4>
+                <small class="text-light opacity-75">Le système vous attribue automatiquement le premier créneau libre aujourd'hui.</small>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="WalkIn" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Choisissez vos prestations *</label>
+                        <div class="row g-2">
+                            @foreach (var service in Model.Services)
+                            {
+                                var isChecked = Model.SelectedServiceIds.Contains(service.Id);
+                                <div class="col-md-6">
+                                    <label class="card p-3 h-100 border @(isChecked ? "border-warning bg-light" : "")" style="cursor:pointer;">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="SelectedServiceIds" value="@service.Id" checked="@isChecked" />
+                                            <span class="form-check-label fw-semibold">@service.Name</span>
+                                        </div>
+                                        <div class="small text-muted mt-1">@service.Description</div>
+                                        <div class="mt-2 d-flex justify-content-between small fw-bold">
+                                            <span>@service.DurationMinutes min</span>
+                                            <span class="text-dark">@service.Price.ToString("0.00") MAD</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="SelectedServiceIds" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PreferredBarberId" class="form-label fw-bold"></label>
+                        <select asp-for="PreferredBarberId" class="form-select">
+                            <option value="">Premier barbier disponible (le plus rapide)</option>
+                            @foreach (var barber in Model.Barbers)
+                            {
+                                <option value="@barber.Id">@barber.FullName — @barber.Specialty</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label fw-bold"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Précisions sur la coupe souhaitée..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-warning fw-semibold text-dark px-4">
+                            Confirmer ma place maintenant
+                        </button>
+                        <a asp-controller="Client" asp-action="Book" class="btn btn-outline-secondary">
+                            Choisir une autre date
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

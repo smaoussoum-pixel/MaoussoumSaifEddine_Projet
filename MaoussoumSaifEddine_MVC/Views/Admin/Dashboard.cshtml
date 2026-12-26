@@ -1,0 +1,146 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Administration — Tableau de bord";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0">Tableau de bord Administrateur</h2>
+        <small class="text-muted">Vue globale des indicateurs du salon</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Services" class="btn btn-outline-dark btn-sm">Prestations</a>
+        <a asp-action="Barbers" class="btn btn-outline-dark btn-sm">Barbiers</a>
+        <a asp-action="Referrals" class="btn btn-outline-dark btn-sm">Parrainages</a>
+        <a asp-action="Retention" class="btn btn-warning btn-sm fw-semibold text-dark">Relances J+14</a>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card shadow-sm bg-white h-100">
+            <div class="card-body">
+                <div class="small text-muted">Clients inscrits</div>
+                <div class="fs-2 fw-bold">@Model.TotalClients</div>
+                <div class="small text-muted">Analyses IA : @Model.TotalAiGenerations</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card shadow-sm bg-white h-100">
+            <div class="card-body">
+                <div class="small text-muted">RDV Aujourd'hui</div>
+                <div class="fs-2 fw-bold text-primary">@Model.TodayAppointments</div>
+                <div class="small text-muted">En cours / attente : @Model.PendingAppointments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card shadow-sm bg-white h-100">
+            <div class="card-body">
+                <div class="small text-muted">Prestations validées</div>
+                <div class="fs-2 fw-bold text-success">@Model.CompletedAppointments</div>
+                <div class="small fw-semibold text-success">CA estimé : @Model.CompletedRevenue.ToString("0.00") MAD</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card shadow-sm bg-white h-100">
+            <div class="card-body">
+                <div class="small text-muted">Clients inactifs (J+14)</div>
+                <div class="fs-2 fw-bold text-warning">@Model.EligibleRetentionClients</div>
+                <div class="small text-muted">Relances envoyées : @Model.TotalRetentionLogs</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small text-muted">Barbiers actifs</div>
+                    <div class="fs-4 fw-bold">@Model.ActiveBarbers / @Model.TotalBarbers</div>
+                </div>
+                <a asp-action="Barbers" class="btn btn-sm btn-outline-dark">Gérer</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small text-muted">Prestations actives</div>
+                    <div class="fs-4 fw-bold">@Model.ActiveServices</div>
+                </div>
+                <a asp-action="Services" class="btn btn-sm btn-outline-dark">Gérer</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small text-muted">Parrainages</div>
+                    <div class="fs-4 fw-bold">@Model.RewardedReferrals récompensés <span class="fs-6 text-muted">(@Model.PendingReferrals en attente)</span></div>
+                </div>
+                <a asp-action="Referrals" class="btn btn-sm btn-outline-dark">Voir</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Planning du jour -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-warning">Rendez-vous du jour (@DateTime.Today.ToString("dd/MM/yyyy"))</h5>
+        <a asp-controller="Barber" asp-action="Schedule" class="btn btn-sm btn-outline-warning">Ouvrir le planning complet</a>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.TodaySchedule.Count == 0)
+        {
+            <p class="p-4 text-center text-muted mb-0">Aucun rendez-vous programmé aujourd'hui.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Horaire</th>
+                            <th>Client</th>
+                            <th>Barbier</th>
+                            <th>Prestations</th>
+                            <th>Type</th>
+                            <th>Statut</th>
+                            <th class="text-end">Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var appt in Model.TodaySchedule)
+                        {
+                            var badge = appt.Status switch
+                            {
+                                AppointmentStatus.Termine => "bg-success",
+                                AppointmentStatus.EnCours => "bg-info text-dark",
+                                AppointmentStatus.Annule => "bg-danger",
+                                _ => "bg-warning text-dark"
+                            };
+                            <tr>
+                                <td class="fw-bold">@appt.StartAt.ToString("HH:mm") – @appt.EndAt.ToString("HH:mm")</td>
+                                <td>@appt.ClientName</td>
+                                <td>@appt.BarberName</td>
+                                <td>@string.Join(", ", appt.ServiceNames)</td>
+                                <td>@(appt.Type == AppointmentType.WalkInQR ? "Walk-In QR" : "Planifié")</td>
+                                <td><span class="badge @badge">@appt.Status</span></td>
+                                <td class="text-end fw-semibold">@appt.TotalPrice.ToString("0.00") MAD</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,65 @@
+@model AdminServicesListViewModel
+@{
+    ViewData["Title"] = "Gestion des Prestations";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Gestion des Prestations</h2>
+        <small class="text-muted">Catalogue des services proposés au salon</small>
+    </div>
+    <a asp-action="CreateService" class="btn btn-dark">+ Nouvelle prestation</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Prestation</th>
+                        <th>Durée</th>
+                        <th>Prix</th>
+                        <th>Statut</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Services)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@item.Name</div>
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <div class="small text-muted">@item.Description</div>
+                                }
+                            </td>
+                            <td>@item.DurationMinutes min</td>
+                            <td class="fw-semibold">@item.Price.ToString("0.00") MAD</td>
+                            <td>
+                                <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(item.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="EditService" asp-route-id="@item.Id" class="btn btn-outline-dark btn-sm">Modifier</a>
+                                <form asp-action="ToggleServiceStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-outline-warning text-dark btn-sm">
+                                        @(item.IsActive ? "Désactiver" : "Activer")
+                                    </button>
+                                </form>
+                                <form asp-action="DeleteService" method="post" class="d-inline"
+                                      onsubmit="return confirm('Supprimer définitivement cette prestation ?');">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

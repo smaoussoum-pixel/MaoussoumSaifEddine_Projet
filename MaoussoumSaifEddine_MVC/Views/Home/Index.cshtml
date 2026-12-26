@@ -1,8 +1,124 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Accueil";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="hero-barber p-4 p-md-5 mb-4 shadow">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-warning text-dark mb-2">Ouvert tous les jours : @Model.OpeningHour:00 – @Model.ClosingHour:00</span>
+            <h1 class="display-5 fw-bold mb-3">@Model.SalonName</h1>
+            <p class="lead text-light opacity-75 mb-4">
+                Réservez votre créneau en ligne ou scannez le QR Code en salon, cumulez vos coupes fidélité et découvrez des suggestions de coupes adaptées à votre visage.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.IsInRole(AppRoles.Client))
+                {
+                    <a asp-controller="Client" asp-action="Book" class="btn btn-warning btn-lg fw-semibold text-dark">Réserver un créneau</a>
+                    <a asp-controller="Client" asp-action="Dashboard" class="btn btn-outline-light btn-lg">Mon espace fidélité</a>
+                    <a asp-controller="Client" asp-action="HairstyleAi" class="btn btn-outline-warning btn-lg">Essayage Coupe IA</a>
+                }
+                else if (User.IsInRole(AppRoles.Barber))
+                {
+                    <a asp-controller="Barber" asp-action="Schedule" class="btn btn-warning btn-lg fw-semibold text-dark">Ouvrir mon planning</a>
+                }
+                else if (User.IsInRole(AppRoles.Admin))
+                {
+                    <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-warning btn-lg fw-semibold text-dark">Tableau de bord Admin</a>
+                    <a asp-controller="Barber" asp-action="Schedule" class="btn btn-outline-light btn-lg">Planning des barbiers</a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-warning btn-lg fw-semibold text-dark">Créer un compte client</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg">Connexion</a>
+                }
+                <a asp-controller="Salon" asp-action="Qr" class="btn btn-outline-light btn-lg">QR Code Salon</a>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card bg-dark border border-warning text-white">
+                <div class="card-body p-4">
+                    <h5 class="text-warning fw-bold mb-3">Programme Fidélité</h5>
+                    <ul class="list-unstyled mb-0 small">
+                        <li class="mb-2">✔ <strong>@Model.FreeBeardThreshold<sup>e</sup> coupe validée</strong> : Barbe offerte</li>
+                        <li class="mb-2">✔ <strong>@Model.FreeCutThreshold<sup>e</sup> coupe validée</strong> : Coupe offerte</li>
+                        <li class="mb-2">✔ <strong>Parrainage</strong> : Barbe offerte pour vous et votre filleul après sa 1<sup>re</sup> visite</li>
+                        <li>✔ <strong>QR Code en salon</strong> : Inscription &amp; file d'attente express</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h4 class="mb-0 fw-bold">Nos Prestations &amp; Tarifs</h4>
+                <span class="badge bg-secondary">@Model.Services.Count prestations</span>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.Services.Count == 0)
+                {
+                    <p class="p-4 text-muted mb-0">Aucune prestation active pour le moment.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var service in Model.Services)
+                        {
+                            <div class="list-group-item py-3 px-4 d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <h6 class="fw-bold mb-1">@service.Name</h6>
+                                    @if (!string.IsNullOrWhiteSpace(service.Description))
+                                    {
+                                        <p class="text-muted small mb-0">@service.Description</p>
+                                    }
+                                </div>
+                                <div class="text-end text-nowrap">
+                                    <div class="fw-bold fs-6 text-dark">@service.Price.ToString("0.00") MAD</div>
+                                    <span class="badge bg-light text-dark border">@service.DurationMinutes min</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h4 class="mb-0 fw-bold">Nos Barbiers</h4>
+            </div>
+            <div class="card-body">
+                @if (Model.Barbers.Count == 0)
+                {
+                    <p class="text-muted mb-0">Aucun barbier actif.</p>
+                }
+                else
+                {
+                    @foreach (var barber in Model.Barbers)
+                    {
+                        <div class="border rounded p-3 mb-3 bg-light">
+                            <h6 class="fw-bold mb-1">@barber.FullName</h6>
+                            <p class="text-muted small mb-0">@barber.Specialty</p>
+                        </div>
+                    }
+                }
+                <div class="d-grid mt-3">
+                    @if (User.IsInRole(AppRoles.Client))
+                    {
+                        <a asp-controller="Salon" asp-action="WalkIn" class="btn btn-dark">Réservation rapide (Walk-In QR)</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Salon" asp-action="Qr" class="btn btn-dark">Afficher le QR Code du salon</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

@@ -1,0 +1,261 @@
+@model ClientDashboardViewModel
+@{
+    ViewData["Title"] = "Mon Espace Fidélité";
+    var progressPercent = Model.FreeCutThreshold > 0
+        ? (int)Math.Round(100.0 * Model.CyclePosition / Model.FreeCutThreshold)
+        : 0;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Bonjour, @Model.FullName</h2>
+        <p class="text-muted mb-0 small">
+            @Model.Email
+            @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
+            {
+                <span> • @Model.PhoneNumber</span>
+            }
+            @if (Model.LastVisitAt.HasValue)
+            {
+                <span> • Dernière visite : @Model.LastVisitAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</span>
+            }
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Book" class="btn btn-dark">Réserver un RDV</a>
+        <a asp-controller="Salon" asp-action="WalkIn" class="btn btn-warning text-dark fw-semibold">Walk-In Express</a>
+        <a asp-action="HairstyleAi" class="btn btn-outline-dark">Essayage Coupe IA</a>
+    </div>
+</div>
+
+<!-- Carte Fidélité Progressive -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-warning">Ma Carte Fidélité (@Model.TotalValidatedCuts coupe(s) validée(s))</h5>
+        <span class="badge bg-warning text-dark">Cycle : @Model.CyclePosition / @Model.FreeCutThreshold</span>
+    </div>
+    <div class="card-body p-4">
+        <div class="mb-3">
+            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                <span>Progression du cycle en cours</span>
+                <span>@Model.CyclePosition / @Model.FreeCutThreshold coupes</span>
+            </div>
+            <div class="progress" style="height: 22px;">
+                <div class="progress-bar bg-warning text-dark fw-bold" role="progressbar"
+                     style="width: @progressPercent%;" aria-valuenow="@progressPercent" aria-valuemin="0" aria-valuemax="100">
+                    @progressPercent%
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-between my-3">
+            @for (int i = 1; i <= Model.FreeCutThreshold; i++)
+            {
+                var done = i <= Model.CyclePosition;
+                var isBeardMilestone = i == Model.FreeBeardThreshold;
+                var isCutMilestone = i == Model.FreeCutThreshold;
+                var badgeClass = done
+                    ? "bg-success text-white"
+                    : isCutMilestone
+                        ? "bg-warning text-dark border border-dark"
+                        : isBeardMilestone
+                            ? "bg-info text-dark border border-dark"
+                            : "bg-light text-muted border";
+                <div class="text-center">
+                    <span class="loyalty-step @badgeClass">@i</span>
+                    <div class="small mt-1" style="font-size:0.7rem;">
+                        @if (isBeardMilestone)
+                        {
+                            <strong>Barbe</strong>
+                        }
+                        else if (isCutMilestone)
+                        {
+                            <strong>Coupe</strong>
+                        }
+                        else
+                        {
+                            <span class="text-muted">&nbsp;</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-6">
+                <div class="p-3 rounded border bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold">Barbes offertes disponibles</div>
+                        <div class="small text-muted">Prochaine dans <strong>@Model.CutsBeforeFreeBeard</strong> coupe(s) validée(s)</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-primary fs-5 me-2">@Model.AvailableFreeBeards</span>
+                        @if (Model.AvailableFreeBeards > 0)
+                        {
+                            <form asp-action="UseReward" method="post" class="d-inline">
+                                <input type="hidden" name="kind" value="@RewardKind.FreeBeard" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Utiliser</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 rounded border bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold">Coupes offertes disponibles</div>
+                        <div class="small text-muted">Prochaine dans <strong>@Model.CutsBeforeFreeCut</strong> coupe(s) validée(s)</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-success fs-5 me-2">@Model.AvailableFreeCuts</span>
+                        @if (Model.AvailableFreeCuts > 0)
+                        {
+                            <form asp-action="UseReward" method="post" class="d-inline">
+                                <input type="hidden" name="kind" value="@RewardKind.FreeCut" />
+                                <button type="submit" class="btn btn-sm btn-outline-success">Utiliser</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Prochains RDV -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Mes Prochains Rendez-vous</h5>
+                <a asp-action="Appointments" class="small text-decoration-none">Voir tout l'historique →</a>
+            </div>
+            <div class="card-body">
+                @if (Model.UpcomingAppointments.Count == 0)
+                {
+                    <p class="text-muted mb-3">Aucun rendez-vous à venir.</p>
+                    <a asp-action="Book" class="btn btn-dark btn-sm">Prendre rendez-vous</a>
+                }
+                else
+                {
+                    @foreach (var appt in Model.UpcomingAppointments)
+                    {
+                        <div class="border rounded p-3 mb-2 bg-light">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold">@appt.StartAt.ToString("dddd dd/MM/yyyy à HH:mm")</div>
+                                    <div class="small text-muted">Barbier : <strong>@appt.BarberName</strong> • @string.Join(", ", appt.ServiceNames)</div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge @(appt.Status == AppointmentStatus.EnCours ? "bg-info text-dark" : "bg-warning text-dark")">@appt.Status</span>
+                                    <div class="small fw-bold mt-1">@appt.TotalPrice.ToString("0.00") MAD</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Parrainage -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Mon Code Parrainage</h5>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Partagez votre code : dès la <strong>1<sup>re</sup> prestation validée</strong> de votre filleul, vous gagnez tous les deux une <strong>barbe offerte</strong> !
+                </p>
+
+                <div class="p-3 bg-dark text-warning rounded text-center mb-3">
+                    <div class="small text-light opacity-75">VOTRE CODE PERSONNEL</div>
+                    <div class="fs-3 fw-bold letter-spacing">@Model.ReferralCode</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Lien d'inscription directe :</label>
+                    <input type="text" class="form-control form-control-sm" value="@Model.ReferralShareUrl" readonly />
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.ReferredByName))
+                {
+                    <div class="alert alert-info py-2 small">
+                        Parrainé par <strong>@Model.ReferredByName</strong> — Statut : <strong>@Model.ReceivedReferralStatus</strong>
+                    </div>
+                }
+
+                <h6 class="fw-bold small mt-3 mb-2">Mes filleuls (@Model.SentReferrals.Count)</h6>
+                @if (Model.SentReferrals.Count == 0)
+                {
+                    <p class="small text-muted mb-0">Aucun filleul inscrit pour le moment.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var item in Model.SentReferrals)
+                        {
+                            var badge = item.Status switch
+                            {
+                                ReferralStatus.Rewarded => "bg-success",
+                                ReferralStatus.Rejected => "bg-danger",
+                                _ => "bg-warning text-dark"
+                            };
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <span>@item.RefereeName</span>
+                                <span class="badge @badge">@item.Status</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historique des points fidélité -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold">Historique Fidélité</h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.RecentTransactions.Count == 0)
+        {
+            <p class="p-4 text-muted mb-0">Aucune transaction fidélité pour l'instant. Elle s'actualise dès qu'un barbier valide votre coupe.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th class="text-end">Delta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tx in Model.RecentTransactions)
+                        {
+                            var typeBadge = tx.Type switch
+                            {
+                                LoyaltyTransactionType.FreeCutEarned => "bg-success",
+                                LoyaltyTransactionType.FreeBeardEarned => "bg-primary",
+                                LoyaltyTransactionType.RewardUsed => "bg-secondary",
+                                _ => "bg-dark"
+                            };
+                            <tr>
+                                <td>@tx.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><span class="badge @typeBadge">@tx.Type</span></td>
+                                <td>@tx.Description</td>
+                                <td class="text-end fw-bold">@(tx.CountDelta > 0 ? $"+{tx.CountDelta}" : tx.CountDelta.ToString())</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

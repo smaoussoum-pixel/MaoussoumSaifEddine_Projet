@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using MaoussoumSaifEddine_MVC.Data;
 using MaoussoumSaifEddine_MVC.Entity;
 using MaoussoumSaifEddine_MVC.Models;
+using MaoussoumSaifEddine_MVC.Services;
 using MaoussoumSaifEddine_MVC.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -15,15 +16,18 @@ public class AccountController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ApplicationDbContext _context;
+    private readonly IReferralService _referralService;
 
     public AccountController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        IReferralService referralService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _context = context;
+        _referralService = referralService;
     }
 
     [HttpGet]
@@ -32,7 +36,7 @@ public class AccountController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Home");
+            return RedirectByCurrentUserRole();
         }
 
         var model = new RegisterViewModel
@@ -64,8 +68,7 @@ public class AccountController : Controller
         ApplicationUser? referrer = null;
         if (!string.IsNullOrWhiteSpace(model.ReferralCode))
         {
-            var code = model.ReferralCode.Trim().ToUpperInvariant();
-            referrer = await _context.Users.FirstOrDefaultAsync(u => u.ReferralCode == code);
+            referrer = await _referralService.FindReferrerByCodeAsync(model.ReferralCode);
             if (referrer == null)
             {
                 ModelState.AddModelError(nameof(model.ReferralCode), "Ce code de parrainage est introuvable.");
@@ -83,7 +86,6 @@ public class AccountController : Controller
             FullName = model.FullName.Trim(),
             PhoneNumber = model.PhoneNumber.Trim(),
             ReferralCode = uniqueReferralCode,
-            ReferredByUserId = referrer?.Id,
             MarketingOptIn = model.MarketingOptIn,
             CreatedAt = DateTime.UtcNow
         };
@@ -100,35 +102,26 @@ public class AccountController : Controller
 
         await _userManager.AddToRoleAsync(user, AppRoles.Client);
 
-        // Enregistrement du parrainage en statut Pending (récompensé après la 1re prestation validée)
-        if (referrer != null && referrer.Id != user.Id)
+        if (referrer != null)
         {
-            var alreadyExists = await _context.Referrals.AnyAsync(r => r.RefereeId == user.Id);
-            if (!alreadyExists)
-            {
-                _context.Referrals.Add(new Referral
-                {
-                    ReferrerId = referrer.Id,
-                    RefereeId = user.Id,
-                    Status = ReferralStatus.Pending,
-                    CreatedAt = DateTime.UtcNow
-                });
-                await _context.SaveChangesAsync();
-            }
+            var refResult = await _referralService.CreateReferralAsync(referrer.Id, user.Id);
+            TempData["SuccessMessage"] = refResult.Succeeded
+                ? $"Bienvenue {user.FullName} ! Compte créé et parrainage ({referrer.FullName}) enregistré."
+                : $"Bienvenue {user.FullName} ! Compte créé. ({refResult.Message})";
+        }
+        else
+        {
+            TempData["SuccessMessage"] = $"Bienvenue {user.FullName} ! Votre compte client est prêt. Votre code parrainage : {user.ReferralCode}.";
         }
 
         await _signInManager.SignInAsync(user, isPersistent: false);
-
-        TempData["SuccessMessage"] = referrer != null
-            ? $"Bienvenue {user.FullName} ! Votre compte client est créé et votre parrainage ({referrer.FullName}) est enregistré."
-            : $"Bienvenue {user.FullName} ! Votre compte client est prêt. Votre code parrainage : {user.ReferralCode}.";
 
         if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
         {
             return Redirect(model.ReturnUrl);
         }
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Dashboard", "Client");
     }
 
     [HttpGet]
@@ -137,7 +130,7 @@ public class AccountController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Home");
+            return RedirectByCurrentUserRole();
         }
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
@@ -182,7 +175,16 @@ public class AccountController : Controller
             return Redirect(model.ReturnUrl);
         }
 
-        return RedirectToAction("Index", "Home");
+        if (roles.Contains(AppRoles.Admin))
+        {
+            return RedirectToAction("Dashboard", "Admin");
+        }
+        if (roles.Contains(AppRoles.Barber))
+        {
+            return RedirectToAction("Schedule", "Barber");
+        }
+
+        return RedirectToAction("Dashboard", "Client");
     }
 
     [HttpPost]
@@ -200,6 +202,14 @@ public class AccountController : Controller
     public IActionResult AccessDenied()
     {
         return View();
+    }
+
+    private IActionResult RedirectByCurrentUserRole()
+    {
+        if (User.IsInRole(AppRoles.Admin)) return RedirectToAction("Dashboard", "Admin");
+        if (User.IsInRole(AppRoles.Barber)) return RedirectToAction("Schedule", "Barber");
+        if (User.IsInRole(AppRoles.Client)) return RedirectToAction("Dashboard", "Client");
+        return RedirectToAction("Index", "Home");
     }
 
     private async Task<string> GenerateUniqueReferralCodeAsync()
